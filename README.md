@@ -7,11 +7,12 @@ Sıfırdan saf **HTML5**, **CSS3** ve **Vanilla JavaScript** ile (harici kütüp
 
 ## Öne Çıkan Özellikler
 - **Karanlık & Aydınlık Tema:** CSS değişkenleri ile tam tema desteği, `localStorage` kalıcılığı ve sistem teması uyumu.
-- **Etkileşimli Canvas Arka Planı:** Fare hareketlerine tepki veren, yüksek DPI destekli ve ekran dışında otomatik duraklayan parçacık ağı.
+- **3B Parçacık Küresi:** Fareye göre eğilen, yörünge halkaları ve uydularla dönen, yüksek DPI destekli ve ekran dışında duraklayan Canvas küresi.
 - **Bento Grid & Işık Takibi:** Fare imlecini takip eden kenarlık ve yüzey ışıltı efektine sahip yetenek kartları.
 - **Canlı GitHub Entegrasyonu:** GitHub REST API üzerinden profil istatistikleri ve en güncel repoların otomatik listelenmesi.
 - **Etkileşimli Terminal:** `help`, `neofetch`, `hakkimda`, `projeler`, `tema`, `tarih`, `sudo` gibi komutlar, ↑/↓ geçmişi ve `Tab` tamamlama.
 - **Kaydırma Deneyimi:** Okuma ilerleme çubuğu, kaydırma ile aydınlanan metin, çizilen zaman çizelgesi ve erişilebilir hareket tercihleri (`prefers-reduced-motion`).
+- **GitHub Profil Kartı:** Sayfa sonunda canlı avatar, biyografi, istatistikler ve katkı grafiğiyle GitHub profilim.
 
 ## Teknolojiler
 - HTML5 (Semantik yapı, SEO & Open Graph etiketleri)

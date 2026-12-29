@@ -522,7 +522,7 @@ input {
   width: 100%;
   height: 100%;
   pointer-events: none;
-  opacity: 0.85;
+  opacity: 1;
 }
 
 .hero-glow {
@@ -1797,6 +1797,166 @@ input {
   gap: 12px;
 }
 
+/* ==========================================================================
+   GitHub Profil Kartı
+   ========================================================================== */
+.github-section {
+  padding-top: clamp(40px, 6vw, 72px);
+}
+
+.gh-profile-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 28px 36px;
+  align-items: center;
+  padding: clamp(28px, 5vw, 52px);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+.gh-profile-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(420px circle at 100% 0%, var(--accent-soft), transparent 70%);
+}
+
+.gh-profile-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.ghp-avatar-ring {
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--accent-gradient);
+  width: 118px;
+  height: 118px;
+}
+
+.ghp-avatar-ring img {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  display: block;
+  object-fit: cover;
+  border: 3px solid var(--bg);
+}
+
+#ghp-name {
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 2.5vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.ghp-handle {
+  display: inline-block;
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  color: var(--accent-2);
+}
+
+.ghp-handle:hover {
+  text-decoration: underline;
+}
+
+#ghp-bio {
+  color: var(--text-muted);
+  margin-top: 10px;
+  max-width: 62ch;
+}
+
+.ghp-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  margin-top: 12px;
+}
+
+.ghp-meta span:empty {
+  display: none;
+}
+
+.ghp-stats {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.ghp-stat-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+[data-theme="light"] .ghp-stat-box {
+  background: rgba(0, 0, 0, 0.02);
+}
+
+.ghp-stat-value {
+  font-family: var(--font-display);
+  font-size: 1.65rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.ghp-stat-label {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.ghp-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.ghp-contrib {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+[data-theme="light"] .ghp-contrib {
+  background: #fff;
+}
+
+.ghp-contrib img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.ghp-contrib figcaption {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  margin-top: 10px;
+}
+
 .footer {
   border-top: 1px solid var(--border);
   padding: 28px 0 38px;
@@ -1905,6 +2065,10 @@ input {
    DUYARLI (RESPONSIVE) KIRILIM NOKTALARI
    ========================================================================== */
 @media (max-width: 1024px) {
+  .hero-canvas {
+    opacity: 0.38;
+  }
+
   .about-grid {
     grid-template-columns: 1fr;
   }
@@ -1993,6 +2157,21 @@ input {
   }
 
   .contact-actions .btn {
+    width: 100%;
+  }
+
+  .gh-profile-card {
+    grid-template-columns: 1fr;
+    text-align: center;
+    justify-items: center;
+  }
+
+  .ghp-meta,
+  .ghp-actions {
+    justify-content: center;
+  }
+
+  .ghp-stats {
     width: 100%;
   }
 

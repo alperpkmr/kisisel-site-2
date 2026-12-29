@@ -158,23 +158,189 @@
   }
 
   /* ------------------------------------------------------------------------
-     4. HERO PARÇACIK AĞI (CANVAS)
+     4. HERO 3B PARÇACIK KÜRESİ (CANVAS)
      ------------------------------------------------------------------------ */
   function initHeroCanvas() {
     const canvas = document.getElementById('hero-canvas');
     const hero = document.getElementById('anasayfa');
-    if (!canvas || !hero || prefersReducedMotion) return;
+    if (!canvas || !hero) return;
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
     let width = 0;
     let height = 0;
+    let cx = 0;
+    let cy = 0;
+    let R = 0;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
-    let particles = [];
+    let spherePoints = [];
+    let ring1Points = [];
+    let ring2Points = [];
     let rafId = null;
     let isVisible = true;
-    const pointer = { x: -9999, y: -9999, active: false };
+    let rotY = 0;
+    let tiltX = 0.35;
+    let yawOffset = 0;
+    let time = 0;
+    const pointer = { x: 0, y: 0, active: false };
+
+    function buildRingPoint(radius, angle, rx, rz) {
+      let x = Math.cos(angle) * radius;
+      let y = Math.sin(angle) * radius;
+      let z = 0;
+
+      const cosX = Math.cos(rx);
+      const sinX = Math.sin(rx);
+      const y1 = y * cosX - z * sinX;
+      const z1 = y * sinX + z * cosX;
+      y = y1;
+      z = z1;
+
+      if (rz) {
+        const cosZ = Math.cos(rz);
+        const sinZ = Math.sin(rz);
+        const x2 = x * cosZ - y * sinZ;
+        const y2 = x * sinZ + y * cosZ;
+        x = x2;
+        y = y2;
+      }
+
+      return { x, y, z, t: (Math.sin(angle) + 1) * 0.5 };
+    }
+
+    function buildRings() {
+      const ringCount = 180;
+      ring1Points = Array.from({ length: ringCount }, (_, i) => {
+        const a = (i / ringCount) * Math.PI * 2;
+        return buildRingPoint(1.45, a, 1.15, 0);
+      });
+      ring2Points = Array.from({ length: ringCount }, (_, i) => {
+        const a = (i / ringCount) * Math.PI * 2;
+        return buildRingPoint(1.75, a, 1.0, 0.6);
+      });
+    }
+
+    function buildSphere(count) {
+      const goldenAngle = 2.399963;
+      spherePoints = Array.from({ length: count }, (_, i) => {
+        const y = 1 - (i / (count - 1)) * 2;
+        const r = Math.sqrt(Math.max(0, 1 - y * y));
+        const theta = i * goldenAngle;
+        return {
+          x: Math.cos(theta) * r,
+          y,
+          z: Math.sin(theta) * r,
+          t: (y + 1) * 0.5,
+        };
+      });
+    }
+
+    function projectPoint(px, py, pz, yaw, pitch) {
+      const cosY = Math.cos(yaw);
+      const sinY = Math.sin(yaw);
+      const x1 = px * cosY + pz * sinY;
+      const z1 = -px * sinY + pz * cosY;
+
+      const cosX = Math.cos(pitch);
+      const sinX = Math.sin(pitch);
+      const y2 = py * cosX - z1 * sinX;
+      const z2 = py * sinX + z1 * cosX;
+
+      const fov = R * 3;
+      const s = fov / (fov + z2 * R);
+      const sx = cx + x1 * R * s;
+      const sy = cy + y2 * R * s;
+      const d = Math.min(1, Math.max(0, (z2 + 1) * 0.5));
+      return { sx, sy, s, d };
+    }
+
+    function getColor(t, alpha, isLight) {
+      const c1 = isLight ? [109, 40, 217] : [139, 92, 246];
+      const c2 = isLight ? [8, 145, 178] : [34, 211, 238];
+      const r = Math.round(c1[0] + (c2[0] - c1[0]) * t);
+      const g = Math.round(c1[1] + (c2[1] - c1[1]) * t);
+      const b = Math.round(c1[2] + (c2[2] - c1[2]) * t);
+      return `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
+    }
+
+    function renderFrame() {
+      ctx.clearRect(0, 0, width, height);
+      if (R <= 0) return;
+
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+
+      // Merkez çekirdek parıltısı
+      const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 1.25);
+      glow.addColorStop(0, isLight ? 'rgba(139, 92, 246, 0.10)' : 'rgba(139, 92, 246, 0.20)');
+      glow.addColorStop(1, 'rgba(139, 92, 246, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * 1.25, 0, Math.PI * 2);
+      ctx.fill();
+
+      const baseYaw = rotY + yawOffset;
+      const ring2Yaw = rotY * 1.6 + yawOffset;
+
+      // Halka 1 noktaları
+      for (let i = 0; i < ring1Points.length; i++) {
+        const p = ring1Points[i];
+        const proj = projectPoint(p.x, p.y, p.z, baseYaw, tiltX);
+        const radius = 0.7 * proj.s;
+        const alpha = 0.08 + (1 - proj.d) * 0.35;
+        ctx.beginPath();
+        ctx.arc(proj.sx, proj.sy, radius, 0, Math.PI * 2);
+        ctx.fillStyle = getColor(p.t, alpha, isLight);
+        ctx.fill();
+      }
+
+      // Halka 2 noktaları
+      for (let i = 0; i < ring2Points.length; i++) {
+        const p = ring2Points[i];
+        const proj = projectPoint(p.x, p.y, p.z, ring2Yaw, tiltX);
+        const radius = 0.7 * proj.s;
+        const alpha = 0.08 + (1 - proj.d) * 0.35;
+        ctx.beginPath();
+        ctx.arc(proj.sx, proj.sy, radius, 0, Math.PI * 2);
+        ctx.fillStyle = getColor(p.t, alpha, isLight);
+        ctx.fill();
+      }
+
+      // 3B Fibonacci küresi noktaları
+      for (let i = 0; i < spherePoints.length; i++) {
+        const p = spherePoints[i];
+        const proj = projectPoint(p.x, p.y, p.z, baseYaw, tiltX);
+        const radius = (0.5 + (1 - proj.d) * 1.7) * proj.s;
+        const alpha = 0.12 + (1 - proj.d) * 0.88;
+        ctx.beginPath();
+        ctx.arc(proj.sx, proj.sy, radius, 0, Math.PI * 2);
+        ctx.fillStyle = getColor(p.t, alpha, isLight);
+        ctx.fill();
+      }
+
+      // İki yörünge uydusu
+      const satColor = isLight ? 'rgba(109, 40, 217, 1)' : 'rgba(34, 211, 238, 1)';
+      const sat1 = buildRingPoint(1.45, time * 0.012, 1.15, 0);
+      const sat1Proj = projectPoint(sat1.x, sat1.y, sat1.z, baseYaw, tiltX);
+      const sat2 = buildRingPoint(1.75, -time * 0.009 + 2, 1.0, 0.6);
+      const sat2Proj = projectPoint(sat2.x, sat2.y, sat2.z, ring2Yaw, tiltX);
+
+      ctx.save();
+      ctx.shadowBlur = 14;
+      ctx.shadowColor = satColor;
+      ctx.fillStyle = satColor;
+
+      ctx.beginPath();
+      ctx.arc(sat1Proj.sx, sat1Proj.sy, 2.6 * sat1Proj.s, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(sat2Proj.sx, sat2Proj.sy, 2.6 * sat2Proj.s, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.shadowBlur = 0;
+      ctx.restore();
+    }
 
     function resize() {
       const rect = hero.getBoundingClientRect();
@@ -185,14 +351,24 @@
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const count = Math.min(72, Math.max(28, Math.floor((width * height) / 18000)));
-      particles = Array.from({ length: count }, () => ({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 0.45,
-        vy: (Math.random() - 0.5) * 0.45,
-        r: Math.random() * 1.6 + 1.1,
-      }));
+      if (width > 1024) {
+        cx = width * 0.75;
+        cy = height * 0.5;
+        R = Math.min(width, height) * 0.28;
+      } else {
+        cx = width * 0.5;
+        cy = height * 0.4;
+        R = Math.min(width, height) * 0.36;
+      }
+
+      const count = width < 640 ? 260 : 460;
+      if (spherePoints.length !== count) {
+        buildSphere(count);
+      }
+
+      if (prefersReducedMotion) {
+        renderFrame();
+      }
     }
 
     function draw() {
@@ -201,62 +377,36 @@
         return;
       }
 
-      ctx.clearRect(0, 0, width, height);
-      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-      const dotColor = isLight ? 'rgba(109, 40, 217, 0.55)' : 'rgba(167, 139, 250, 0.65)';
-      const maxDist = 135;
+      rotY += 0.0022;
+      time += 1;
 
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i];
-        p.x += p.vx;
-        p.y += p.vy;
+      const targetTiltX = pointer.active && height > 0
+        ? 0.35 + ((pointer.y / height) - 0.5) * 0.5
+        : 0.35;
+      const targetYawOffset = pointer.active && width > 0
+        ? ((pointer.x / width) - 0.5) * 0.8
+        : 0;
 
-        if (p.x < 0 || p.x > width) p.vx *= -1;
-        if (p.y < 0 || p.y > height) p.vy *= -1;
+      tiltX += (targetTiltX - tiltX) * 0.05;
+      yawOffset += (targetYawOffset - yawOffset) * 0.05;
 
-        if (pointer.active) {
-          const dx = pointer.x - p.x;
-          const dy = pointer.y - p.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist < 150 && dist > 1) {
-            p.x -= (dx / dist) * 0.6;
-            p.y -= (dy / dist) * 0.6;
-          }
-        }
-
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = dotColor;
-        ctx.fill();
-
-        for (let j = i + 1; j < particles.length; j++) {
-          const q = particles[j];
-          const dist = Math.hypot(p.x - q.x, p.y - q.y);
-          if (dist < maxDist) {
-            const alpha = (1 - dist / maxDist) * (isLight ? 0.2 : 0.28);
-            ctx.beginPath();
-            ctx.moveTo(p.x, p.y);
-            ctx.lineTo(q.x, q.y);
-            ctx.strokeStyle = isLight
-              ? `rgba(8, 145, 178, ${alpha})`
-              : `rgba(34, 211, 238, ${alpha})`;
-            ctx.lineWidth = 1;
-            ctx.stroke();
-          }
-        }
-      }
-
+      renderFrame();
       rafId = requestAnimationFrame(draw);
     }
 
     function start() {
-      if (!rafId && isVisible && !document.hidden) {
+      if (!prefersReducedMotion && !rafId && isVisible && !document.hidden) {
         rafId = requestAnimationFrame(draw);
       }
     }
 
+    buildRings();
     resize();
     window.addEventListener('resize', resize, { passive: true });
+
+    if (prefersReducedMotion) {
+      return;
+    }
 
     hero.addEventListener('mousemove', (e) => {
       const rect = hero.getBoundingClientRect();
@@ -563,7 +713,17 @@
     const statFollowers = document.getElementById('stat-followers');
     const statFollowing = document.getElementById('stat-following');
 
-    // Profil istatistikleri
+    const ghProfileCard = document.getElementById('gh-profile-card');
+    const ghpAvatar = document.getElementById('ghp-avatar');
+    const ghpName = document.getElementById('ghp-name');
+    const ghpBio = document.getElementById('ghp-bio');
+    const ghpLocation = document.getElementById('ghp-location');
+    const ghpJoined = document.getElementById('ghp-joined');
+    const ghpRepos = document.getElementById('ghp-repos');
+    const ghpFollowers = document.getElementById('ghp-followers');
+    const ghpFollowing = document.getElementById('ghp-following');
+
+    // Profil istatistikleri ve alt GitHub profil kartı
     fetch(`https://api.github.com/users/${GITHUB_USER}`)
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error('profile'))))
       .then((user) => {
@@ -585,11 +745,53 @@
         } else {
           runCount();
         }
+
+        if (ghpAvatar && user.avatar_url) {
+          ghpAvatar.src = user.avatar_url;
+        }
+        if (ghpName) {
+          ghpName.textContent = user.name || 'Alper Pekdemir';
+        }
+        if (ghpBio && user.bio) {
+          ghpBio.textContent = user.bio;
+        }
+        if (ghpLocation && user.location) {
+          ghpLocation.textContent = user.location;
+          ghpLocation.hidden = false;
+        }
+        if (ghpJoined && user.created_at) {
+          ghpJoined.textContent =
+            "GitHub'a katılım: " +
+            new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric' }).format(
+              new Date(user.created_at)
+            );
+        }
+
+        const runProfileCount = () => {
+          animateNumber(ghpRepos, user.public_repos ?? 0);
+          animateNumber(ghpFollowers, user.followers ?? 0);
+          animateNumber(ghpFollowing, user.following ?? 0);
+        };
+
+        if (ghProfileCard && 'IntersectionObserver' in window) {
+          const profileIo = new IntersectionObserver((entries, obs) => {
+            if (entries[0].isIntersecting) {
+              runProfileCount();
+              obs.disconnect();
+            }
+          }, { threshold: 0.2 });
+          profileIo.observe(ghProfileCard);
+        } else {
+          runProfileCount();
+        }
       })
       .catch(() => {
         if (statRepos) statRepos.textContent = '—';
         if (statFollowers) statFollowers.textContent = '—';
         if (statFollowing) statFollowing.textContent = '—';
+        if (ghpRepos) ghpRepos.textContent = '—';
+        if (ghpFollowers) ghpFollowers.textContent = '—';
+        if (ghpFollowing) ghpFollowing.textContent = '—';
       });
 
     // Güncel repolar
